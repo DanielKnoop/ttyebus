@@ -1,0 +1,16 @@
+Source: ttyebus
+Section: kernel
+Priority: optional
+Maintainer: DanielKnoop <25453384+DanielKnoop@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), dh-dkms, device-tree-compiler
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/DanielKnoop/ttyebus
+
+Package: ttyebus-dkms
+Architecture: all
+Depends: ${misc:Depends}, dkms (>= 3.0.11), linux-headers-rpi-v6
+Description: PL011-Treiber für ebusd am Raspberry Pi Zero W
+ DKMS-Quellen für den direkten Betrieb mit 2400 Baud und 8N1.
+ Das Overlay liegt unter /usr/share/ttyebus-dkms und wird nicht
+ automatisch in der Bootkonfiguration aktiviert.

@@ -1,0 +1,57 @@
+name: APT für Raspberry Pi Zero W
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['apt/**', 'debian/changelog', '.github/workflows/apt.yml']
+
+permissions: {}
+concurrency:
+  group: ttyebus-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'DanielKnoop/ttyebus' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    environment: apt-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Paket und Index vorbereiten
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends apt-utils
+          bash apt/prepare.sh
+      - name: Release signieren und prüfen
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          set -eu
+          export GNUPGHOME="$(mktemp -d)"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
+          unset APT_SIGNING_KEY
+          cd site/dists/testing
+          gpg --batch --digest-algo SHA256 --clearsign -o InRelease Release
+          gpg --batch --digest-algo SHA256 -ab -o Release.gpg Release
+          gpgv --keyring "$GITHUB_WORKSPACE/apt/ttyebus.gpg" InRelease
+          gpgv --keyring "$GITHUB_WORKSPACE/apt/ttyebus.gpg" Release.gpg Release
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+  deploy:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

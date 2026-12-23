@@ -1,0 +1,6 @@
+ttyebus (2.0~dev1) unstable; urgency=medium
+
+  * Lokales DKMS-Testpaket für Raspberry Pi OS mit ARMv6-Kernel.
+  * Keine Änderung der Bootdateien oder des laufenden ebusd.
+
+ -- DanielKnoop <25453384+DanielKnoop@users.noreply.github.com>  Wed, 23 Dec 2026 06:45:00 +0100

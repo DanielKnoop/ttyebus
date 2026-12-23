@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --with dkms
+
+override_dh_auto_build:
+	$(MAKE) ttyebus-zero-w.dtbo
+
+override_dh_auto_clean:
+	rm -f ttyebus-zero-w.dtbo
+
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -Dm644 -t debian/ttyebus-dkms/usr/src/ttyebus-$(shell dpkg-parsechangelog -SVersion) Makefile ttyebusm.c pl011.h serial_mode.h
+	install -Dm644 -t debian/ttyebus-dkms/usr/share/ttyebus-dkms ttyebus-zero-w.dtbo ttyebus-zero-w-overlay.dts

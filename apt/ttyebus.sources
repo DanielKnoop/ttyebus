@@ -1,0 +1,6 @@
+Types: deb
+URIs: https://danielknoop.github.io/ttyebus/
+Suites: testing
+Components: main
+Architectures: armhf
+Signed-By: /etc/apt/keyrings/ttyebus.gpg
