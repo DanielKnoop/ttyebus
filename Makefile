@@ -1,49 +1,26 @@
-#!/bin/bash
-###################################################################
-#
-# make file to build and install/uninstall the ttyebus module
-# 
-#
-###################################################################
-TARGET_MODULE:=ttyebus
-TARGET_DIR:=/lib/modules/$(shell uname -r)/kernel/drivers/tty/serial
-
-# If we running by kernel building system
 ifneq ($(KERNELRELEASE),)
-	$(TARGET_MODULE)-objs := $(TARGET_MODULE)m.o
-	obj-m := $(TARGET_MODULE).o
-
-# If we are running without kernel build system
+obj-m := ttyebus.o
+ttyebus-y := ttyebusm.o
 else
-	BUILDSYSTEM_DIR?=/lib/modules/$(shell uname -r)/build
-	PWD:=$(shell pwd)
+KDIR ?= /lib/modules/$(shell uname -r)/build
+HOSTCC ?= cc
+.PHONY: all module check clean
+all: module ttyebus-zero-w.dtbo
 
+module:
+	$(MAKE) -C "$(KDIR)" M="$(CURDIR)" W=1 KCFLAGS=-Werror modules
 
-all : 
-# run kernel build system to make module
-	$(MAKE) -C $(BUILDSYSTEM_DIR) M=$(PWD) modules
+ttyebus-zero-w.dtbo: ttyebus-zero-w-overlay.dts
+	dtc -@ -I dts -O dtb -o $@ $<
+
+check: all
+	$(HOSTCC) -std=c11 -Wall -Wextra -Werror -O2 tests/pl011.c -o tests/pl011
+	./tests/pl011
+	$(CROSS_COMPILE)gcc -std=c11 -Wall -Wextra -Werror -O2 tests/mode.c -o tests/mode
+	qemu-arm -L /usr/arm-linux-gnueabihf tests/mode
+	python3 tests/check.py
 
 clean:
-# run kernel build system to cleanup in current directory
-	$(MAKE) -C $(BUILDSYSTEM_DIR) M=$(PWD) clean
-
-load:
-	modprobe $(TARGET_DIR)/$(TARGET_MODULE)
-
-unload:
-	modprobe -r $(TARGET_MODULE)
-	
-install:
-	cp $(TARGET_MODULE).ko $(TARGET_DIR)/$(TARGET_MODULE).ko
-	depmod -a
-	cd $(TARGET_DIR)/
-	modprobe $(TARGET_MODULE)
-	sed -i "s/$(TARGET_MODULE)//g" /etc/modules
-	echo "$(TARGET_MODULE)" >> /etc/modules
-	
-uninstall:
-	modprobe -r $(TARGET_MODULE)
-	rm $(TARGET_DIR)/$(TARGET_MODULE).ko
-	sed -i "s/$(TARGET_MODULE)//g" /etc/modules
-
+	$(MAKE) -C "$(KDIR)" M="$(CURDIR)" clean
+	$(RM) tests/pl011 tests/mode ttyebus-zero-w.dtbo
 endif

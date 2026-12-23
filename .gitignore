@@ -1,0 +1,13 @@
+*.ko
+*.mod
+*.mod.c
+*.o
+.*.cmd
+.*.d
+*.dtbo
+Module.symvers
+modules.order
+tests/pl011
+.tmp_versions/
+__pycache__/
+tests/mode

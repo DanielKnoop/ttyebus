@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/dts-v1/;
+/plugin/;
+
+/* Nur Zero W. Nach disable-bt. Kein zweiter UART-Knoten. */
+/ {
+	compatible = "raspberrypi,model-zero-w";
+	fragment@0 {
+		target = <&gpio>;
+		__overlay__ {
+			ebus_pins: ebus-pins {
+				brcm,pins = <14 15>;
+				brcm,function = <4>; /* ALT0 */
+				brcm,pull = <0 2>;   /* TX ohne Pull, RX Pull-up */
+			};
+		};
+	};
+	fragment@1 {
+		target = <&uart0>;
+		__overlay__ {
+			compatible = "ebus,ttyebus-zero-w";
+			pinctrl-names = "default";
+			pinctrl-0 = <&ebus_pins>;
+			status = "okay";
+		};
+	};
+};

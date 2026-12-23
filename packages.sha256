@@ -1,0 +1,5 @@
+86b94115efd79619cf707f98ad2bc0d0c844ab48eabd07627c2a417a0db63b12  linux-headers-6.18.65+rpt-common-rpi_6.18.65-1+rpt1_all.deb
+afe196988f76e12fe73e64ed40414c50036f6d85accb7f2f5f9dc591254be660  linux-headers-6.18.65+rpt-rpi-v6_6.18.65-1+rpt1_armhf.deb
+89f31d38863e1c9cfde3d33036bc679e4f985a399ee7124b96ac1535ba7b292c  linux-image-6.18.65+rpt-rpi-v6_6.18.65-1+rpt1_armhf.deb
+c55633ce095d058b7c9e85f9dcb622ff7dca4e7f54333f09720026e00bce311a  linux-kbuild-6.18.65+rpt_6.18.65-1+rpt1_arm64.deb
+c5aa974393a3f537e512d9a99db3f52d19430aeedc7db48ecc41365ae33217c0  linux-kbuild-6.18.65+rpt_6.18.65-1+rpt1_armhf.deb

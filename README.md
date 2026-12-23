@@ -1,126 +1,39 @@
-ttyebus
-===================
+# ttyebus 2.0-dev für den Raspberry Pi Zero W
 
-ttyebus is a linux kernel module that will provide a serial device /dev/ttyebus with almost no latency upon receiving characters. It is dedicated to the PL011 UART of the Raspberry Pi.
+Entwicklungszweig von [eBUS/ttyebus 1.8](https://github.com/eBUS/ttyebus/tree/3212dcf9c1fe100fef90047e9e13aaecfddf64e2) für ebusd 26.1 im direkten seriellen Betrieb. Der ursprüngliche Quellstand von Galileo53 bleibt in Git erhalten. Lizenz GPL-3.0-or-later.
 
-Theory of Operation
--------------------
-The PrimeCell UART PL011 found in the Broadcom BCM2835 on the Rasperry Pi is a variation of the popular 16C650 UART. This kind of UART features a 32 byte depth FIFO for receive and transmit. One can select the FIFO trigger level that will specify the number of received bytes in the FIFO before the UART will issue an interrupt to the system. The values for this trigger level are 4, 8, 16, 24 and 28 characters. Unfortunately, it cannot be set to 1 character.
+**Experimenteller Treiber für den Zero W, Stand 23.12.2026.** Auf einer einzelnen Anlage mit Raspberry Pi OS und Kernel 6.18.65+rpt-rpi-v6 getestet. Noch kein Nachweis für Dauerbetrieb, weitere Boards oder Kernel. Der Build ändert keine Bootdateien. Die alten Installationsziele sind entfernt.
 
-This means that when FIFO is enabled, a minimum of 4 characters has to be received (or some timeout has to occur) until an interrupt is issued and the system can react. This is far too long for the eBus where the time between receiving a SYN character and sending an address byte is specified to be in the range of 100us at a baudrate of 2400 Baud.
+## Hardwaretest
 
-This driver disables the FIFO completely and so an interrupt will be issued immediately after receiving any single character. To prevent from receiver overrun, a software FIFO (ring-buffer) is implemented and filled directly from the interrupt service routine.
+Mit deaktiviertem Bluetooth, PL011 und dem Overlay dieses Forks gelang ein kontrollierter Start. ebusd lud die drei Gerätekonfigurationen. Im sechsminütigen Messfenster waren alle 60 regulären Abfragen erfolgreich. Die verkürzte Gegenprobe mit demselben PL011 und dem Standardtreiber hatte 13 Timeouts bei 17 WTC-Abfragen. Nur die WTC-Konfiguration war in dieser Gegenprobe geladen. Die minimale Symbol-Latenz von ebusd betrug 4 ms mit ttyebus und 17 ms mit dem Standardtreiber.
 
-Since the transmit FIFO is also disabled when disabling the receive FIFO, a software buffer for sending characters is also implemented. The user can put characters into that buffer and the characters are transferred to the transmitter by use of the interrupt service routine. 
+Beim ersten separaten Empfangstest direkt nach dem Öffnen erschien einmal POLLERR. Nach erneutem Öffnen und Leeren des Eingangspuffers lief der Empfang. Die Ursache ist offen. Alle sechs getesteten Schreibvorgänge am Raumgerät und ihre Rückstellungen wurden quittiert und zurückgelesen. Ein Auftrag benötigte eine automatische Wiederholung. Keine allgemeine Aussage über die Fehlerfreiheit anderer Anlagen.
 
-Limitations
------------
-This driver was created to be used along with the eBus. Therefore, the UART parameters are fixed to 2400 Baud, 8 Bit, 1 Stop Bit, no parity. It is not guaranteed that it will work with any higher baudrate.
+## Lokaler Build
 
-This driver will manipulate the PL011 UART hardware and the GPIO pins 14 and 15 directly. There is no check if this will collide with any other software in the system. The user has to take care that the driver has exclusive access to this hardware. Especially at the Raspberry Pi / Raspbian, the device /dev/ttyAMA0 has to be removed completely before using this driver.
+Der Mac nutzt einen eigenen ARM64-Colima-Kontext. Für einen bereits eingerichteten Kontext genügen folgende Befehle im Checkout.
 
-Since this driver is provided as a kernel module, it has to be compiled at the target system, using the kernel header files of the actual kernel version. When upgrading the kernel to a higher version, the new kernel header files must also be fetched and the driver must be re-compiled with this matching headers.
+```sh
+colima start --profile ttyebus-local --activate=false --mount "$(cd .. && pwd):w"
+./build-local.sh
+```
 
-Target Platform
----------------
-This driver was tested and will work on all Raspberry Pi up to version 4, using Raspbian Wheezy, Jessy, Stretch and Buster. Take care for special settings on Raspberry Pi 3 and 4.
+Bei der ersten Einrichtung nach dem Start stattdessen `./build-local.sh --prepare` verwenden. Die Vorbereitung lädt die in `packages.sha256` festgehaltenen Pakete aus dem Raspberry-Pi-Archiv sowie das Debian-Buildimage und die Compilerpakete. Der Cache liegt standardmäßig unter `../packages`. Der eigentliche Build läuft ohne Netzwerk und ohne Zugriff auf den Pi. Mit `colima stop --profile ttyebus-local` lässt sich die VM wieder stoppen.
 
-Please note !
--------------
-Due to changes in the interrupt handling of Raspbian, the ttyebus does no longer work with (BUSTER) Versions greater than 4.19.97.
-Buster V4.19.97 (February 2020) ist the last version supported. This also means: do not upgrade your running system to a newer version than this one.
+Ziel ist ausschließlich `6.18.65+rpt-rpi-v6`. Der GCC-Crosscompiler erzeugt ARM32-Code. Die nativen ARM64-Werkzeuge werden für modpost durch den ARM32-Prüfer des Zielpakets unter qemu-arm ergänzt, weil die Größe der Device-ID-Einträge von der Zeigerbreite abhängt. Bei Kernelwechsel Header, Kbuild, Prüfwerte und Gerätebaum gemeinsam aktualisieren.
 
-Install
---------
-* Before using this software, the resources of the PL011 UART normally allocated by the ttyAMA0 device must be freed.
- - To see what hardware you have, type: 
+## Treiber
 
-    > cat /sys/firmware/devicetree/base/model
-    
- - On ***Rasperry Pi 3*** and ***Raspberry Pi 4***, append a line "dtoverlay=pi3-miniuart-bt" to /boot/config.txt. This will exchange the UART and the Mini-UART so the Mini-UART is connected to the bluetooth and the UART to the GPIO pins.
-   
-    > sudo echo "dtoverlay=pi3-miniuart-bt" >> /boot/config.txt 
-    
- - Beginning with Raspbian Buster (kernel version 4.19.66) the statement "dtoverlay=pi3-miniuart-bt" is depricated and should be replaced by "dtoverlay=miniuart-bt".
+- Das Overlay ersetzt die kompatiblen Treiber am vorhandenen UART0-Knoten. Als Voraussetzung wurde im Modell zuerst `disable-bt` angewendet. GPIO14 und GPIO15 verwenden ALT0. Die Variante mit Bluetooth am Mini-UART ist ausgeschlossen.
+- Der Plattformtreiber prüft Modell, UART0-Zuordnung, inaktiven UART1, fehlende aktive Kinder am PL011 und 48 MHz UART-Takt. Er nutzt die Ressourcen des Gerätebaums, exklusive Registerreservierung und einen dynamisch ermittelten IRQ. Die Bootkonfiguration und eventuelle weitere Pin-Nutzer müssen vor einem Einsatz separat geprüft werden.
+- Einmaliges Öffnen von `/dev/ttyebus` (0600). 2400 Baud, 8N1, kein Hardware-FIFO. Empfang direkt im IRQ mit einem 512-Byte-Softwarepuffer. Je Schreibaufruf genau ein Byte für den direkten ebusd-Transport. Kein Enhanced-Adapter-Protokoll. Kein vollständiger Linux-TTY-Ersatz.
+- Poll, nicht blockierendes und blockierendes Lesen sowie die von ebusd benötigten TCGETS, TCSETS, TCFLSH und FIONREAD sind implementiert. Unbekannte ioctls ergeben ENOTTY. Empfangsfehler setzen POLLERR und EIO bis zum Eingangsflush oder erneuten Öffnen. Bei Abbindung werden wartende Leser geweckt, bestehende Deskriptoren behalten eine Referenz ohne weiteren Hardwarezugriff.
 
- - After exchanging UART and Mini-UART, reboot:
-   
-    > sudo reboot 
+## Prüfgrenzen
 
- - On ***all*** hardware, call "sudo raspi-config" - Interfacing Options - Serial - and disable the login shell and the serial port hardware. Press finish and the system should reboot.
+`make check` prüft das Modul mit Warnungen als Fehler, ELF-Klasse, vermagic, Alias und importierte Symbolversionen gegen Module.symvers. Die Gerätebaumtests verwenden den originalen Zero-W-Baum und zwei negative Bluetooth-Varianten. Das Registermodell testet Initialisierung, Baudteiler, FIFO, alle 256 Bytewerte, Empfangsfehler, Puffergrenzen und Abschalten. Der ARM32-Modustest bildet die Einstellungen aus SerialTransport von ebusd 26.1 nach.
 
-  - You may verify this by typing "ls -l /dev". The "ttyAMA0" should no longer be listed.
+Das Registermodell simuliert keine realen Interrupts oder elektrischen Signale. Die lokalen Tests laden kein Modul. Die separate Hardwareprüfung deckt weder alle Fehlerpfade noch Kernelupdates ab. Vor einem eigenen Versuch Bootpartition und Dienstkonfiguration sichern. Die vorhandene UART-Belegung, die serielle Konsole und weitere Pin-Nutzer prüfen. Insbesondere vor der Umstellung den ebusd-Autostart kontrollieren. Das Overlay verändert die Gerätezuordnung bereits beim Booten.
 
-  - On ***Raspberry Pi 4*** verify that file /boot/config.txt does ***NOT*** contain a line "enable_uart=0". If the line exists remove or comment (#) this line.
-
-* Update your raspbian linux to the latest version
-    > sudo apt-get update  
-    > sudo apt-get -y upgrade
-
-* Download the kernel headers that fit to your kernel version:
-    > sudo apt-get install raspberrypi-kernel-headers
-
-    The header files should now recede in /usr/src/linux-headers-xxxxx. You may want to cross-check your kernel version by typing "uname -r".
-    
-* If not already present, download git:
-  
-    > sudo apt-get install git
-
-* Download the latest ttyebus release package from the repository to your working directory.
-  
-    > cd ~  
-    > git clone https://github.com/ebus/ttyebus.git
-
-* Build the ttyebus module
-    > cd ~/ttyebus  
-    > make
-    
-    On success, you should find a file "ttyebus.ko" in your working directory.
-    
-* Install the ttyebus module. This includes copying the module file to its target directory, inserting the module at the kernel and registering the module for autostart at boot time.
-  
-    > sudo make install
-    
-* Reboot. Now the module should be automatically loaded and can be shown with
-    > lsmod  
-    > modinfo ttyebus
-
-    and the device "ttyebus" should be listed with
-    
-    > ls -l /dev
-
-Uninstall
----------
-* If you want to uninstall the module you can do this with:
-
-	> cd ~/ttyebus  
-    > sudo make uninstall
-
-* If uninstall fails because the module ttyebus is in use, you may consider stopping the user of the module first, namely the ebusd daemon, see the [ebusd Wiki](https://github.com/john30/ebusd/wiki/2.-Run):
-  
-    > sudo service ebusd stop
-
-Configuration
--------------
-To be used with the ebusd, the ebusd configuration must be adapted.  
-In file
-/etc/default/ebusd, change or add
-
-> -d /dev/ttyebus
-
-at the EBUSD_OPTS statement. For more details, see the [ebusd Wiki](https://github.com/john30/ebusd/wiki/2.-Run).
-
-Warning
--------
-Do not connect the eBus (via an eBus Adapter) to the Rasperry Pi GPIO pins unless you have deallocated the Raspbian console (ttyAMA0) from the GPIO pins, as mentioned above. If you connect to the eBus with the console active, you may not only freeze or crash the Raspbian system, but you may also influence the eBus with unexpected results.
-
-Disclaimer
-----------
-This software is distributed in the hope that it will be useful, but without any warranty. You use the software at your own risk and the author is not responsible for any failure, malfunction or damage of any parts of the system. 
-
-Contact
--------
-For bugs and missing features use github issue system.
-
-The author can be contacted at galileo53@gmx.at .
-
+Ein automatisches Ausweichen auf einen anderen UART kann einen Treiberausfall verdecken. Den verwendeten Gerätepfad und die Treiberbindung beim Dienststart prüfen. Vor einem Kernelwechsel muss ein passendes Modul für die neue Kernelversion vorliegen.
