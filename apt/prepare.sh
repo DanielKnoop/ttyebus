@@ -16,6 +16,7 @@ else
         dpkg-buildpackage -A -us -uc
         cp ../ttyebus-dkms_*_all.deb /out/
     '
+    test "$(dpkg-deb -f "$deb" Provides)" = ttyebus
 fi
 test "$(dpkg-deb -f "$deb" Package)" = ttyebus-dkms
 test "$(dpkg-deb -f "$deb" Version)" = "$version"

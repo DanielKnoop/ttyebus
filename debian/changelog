@@ -1,3 +1,10 @@
+ttyebus (2.0~dev2) unstable; urgency=medium
+
+  * Kurznamen ttyebus für die Installation über APT bereitstellen.
+  * Treiber und Overlay gegenüber 2.0~dev1 unverändert.
+
+ -- DanielKnoop <25453384+DanielKnoop@users.noreply.github.com>  Wed, 23 Dec 2026 07:09:00 +0100
+
 ttyebus (2.0~dev1) unstable; urgency=medium
 
   * Lokales DKMS-Testpaket für Raspberry Pi OS mit ARMv6-Kernel.

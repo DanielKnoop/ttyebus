@@ -9,6 +9,7 @@ Homepage: https://github.com/DanielKnoop/ttyebus
 
 Package: ttyebus-dkms
 Architecture: all
+Provides: ttyebus
 Depends: ${misc:Depends}, dkms (>= 3.0.11), linux-headers-rpi-v6
 Description: PL011-Treiber für ebusd am Raspberry Pi Zero W
  DKMS-Quellen für den direkten Betrieb mit 2400 Baud und 8N1.
