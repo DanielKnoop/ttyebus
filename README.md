@@ -10,6 +10,89 @@ Mit deaktiviertem Bluetooth, PL011 und dem Overlay dieses Forks gelang ein kontr
 
 Beim ersten separaten Empfangstest direkt nach dem Öffnen erschien einmal POLLERR. Nach erneutem Öffnen und Leeren des Eingangspuffers lief der Empfang. Die Ursache ist offen. Alle sechs getesteten Schreibvorgänge am Raumgerät und ihre Rückstellungen wurden quittiert und zurückgelesen. Ein Auftrag benötigte eine automatische Wiederholung. Keine allgemeine Aussage über die Fehlerfreiheit anderer Anlagen.
 
+## Installation über APT
+
+Für den **Raspberry Pi Zero W mit Raspberry Pi OS 13 (Trixie, armhf) und rpi-v6-Kernel** gibt es ein [signiertes Testrepository](https://danielknoop.github.io/ttyebus/). Der Kurzname `ttyebus` installiert ab Version `2.0~dev2` das Debian-Paket `ttyebus-dkms`. APT zieht DKMS und die v6-Kernelheader als Abhängigkeiten nach.
+
+**Bluetooth wird bei der Aktivierung abgeschaltet.** Der Zero W benötigt `dtoverlay=disable-bt`, damit der PL011 für den eBUS-Adapter an GPIO14/15 frei wird. Wer das interne Bluetooth benötigt, sollte diese Konfiguration nicht aktivieren.
+
+Vor der Installation mit `modinfo -n ttyebus` prüfen, ob schon ein Modul vorhanden ist. Bei einer manuellen Installation unter `extra/` zuerst die bisherige Moduldatei sichern und aus dem Modulsuchpfad nehmen, dann `sudo depmod -a` ausführen. Ein gleichnamiges manuelles Modul kann die DKMS-Installation blockieren. Bei einer Erstinstallation ist die Meldung über ein fehlendes Modul normal.
+
+### 1. Schlüssel prüfen und Paketquelle hinzufügen
+
+Der folgende Block benötigt `curl` und `ca-certificates`. Er prüft Schlüssel und Quelldatei vor der Installation. Die Quelle verwendet `Signed-By` mit einem eigenen Schlüsselbund. Bei einer abweichenden Prüfsumme abbrechen und die Änderung prüfen.
+
+Fingerabdruck des Schlüssels: `DD03 B214 9DF5 DE5E 7336 5ADE 4637 F2DB BD3D 863B`
+
+```sh
+(
+  set -eu
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  cd "$tmp"
+  base=https://danielknoop.github.io/ttyebus
+  curl -fsSL "$base/ttyebus.gpg" -o ttyebus.gpg
+  curl -fsSL "$base/ttyebus.sources" -o ttyebus.sources
+  sha256sum -c - <<'SUMS'
+cb035d229c9d7208241af03fdbef02adb501375928140c9c1719881bc2d7b7d4  ttyebus.gpg
+d67e5fc5edddfa7fa01083bd69de4ecd9ddac8d4b831d3185317e185c1c6e0d2  ttyebus.sources
+SUMS
+  sudo install -d -m 0755 /etc/apt/keyrings
+  sudo install -m 0644 ttyebus.gpg /etc/apt/keyrings/ttyebus.gpg
+  sudo install -m 0644 ttyebus.sources /etc/apt/sources.list.d/ttyebus.sources
+)
+```
+
+### 2. Paket installieren und prüfen
+
+Nach erfolgreicher Schlüsselprüfung und Einrichtung der Quelle ausführen.
+
+```sh
+sudo apt update && sudo apt install ttyebus
+dkms status -m ttyebus
+modinfo -n ttyebus
+```
+
+Für den laufenden Kernel sollte DKMS `installed` melden und der Modulpfad unter `updates/dkms/` liegen. Bei Kernelupdates baut DKMS das Modul für passende v6-Kernel mit installierten Headern neu. Vor dem Neustart den Status für den neuen Kernel prüfen.
+
+**Die Installation aktiviert den Treiber nicht automatisch.** Das Paket legt das Overlay unter `/usr/share/ttyebus-dkms/ttyebus-zero-w.dtbo` ab. Bootkonfiguration, Overlay auf der Bootpartition und die Geräteauswahl von ebusd bleiben unverändert. Vor der Umstellung auf `/dev/ttyebus` die Abschnitte [Treiber](#treiber) und [Prüfgrenzen](#prüfgrenzen) beachten.
+
+### 3. PL011 und ebusd einrichten
+
+Nur für die erstmalige Umstellung. Bei einem bereits eingerichteten System die Einträge prüfen und nicht doppelt einfügen. Vor Änderungen die Bootpartition und die ebusd-Konfiguration sichern. Einen Zugang über WLAN oder die SD-Karte für den Rückweg bereithalten.
+
+1. GPIO14 und GPIO15 müssen für den eBUS-Adapter frei sein. Die serielle Anmeldekonsole in `sudo raspi-config` abschalten und die UART-Hardware aktivieren. In `/boot/firmware/cmdline.txt` darf keine Konsole auf `serial0`, `ttyAMA0` oder `ttyS0` liegen. Die Datei bleibt einzeilig. Eine lokale Konsole wie `console=tty1` kann bleiben.
+2. Falls der Bluetooth-Dienst `hciuart.service` vorhanden ist, mit `sudo systemctl disable --now hciuart.service` abschalten. Auf der getesteten Installation war er nicht vorhanden. Keine Kombination mit `miniuart-bt` verwenden. Siehe auch [Raspberry Pi UART-Konfiguration](https://www.raspberrypi.com/documentation/computers/configuration.html#configure-uarts).
+3. Das Overlay auf die Bootpartition kopieren.
+
+```sh
+sudo install -m 0644 /usr/share/ttyebus-dkms/ttyebus-zero-w.dtbo /boot/firmware/overlays/ttyebus-zero-w.dtbo
+```
+
+In `/boot/firmware/config.txt` im für den Zero W gültigen Abschnitt diese Reihenfolge verwenden. Zuerst Bluetooth abschalten, danach den PL011 an ttyebus binden.
+
+```ini
+[all]
+enable_uart=1
+dtoverlay=disable-bt
+dtoverlay=ttyebus-zero-w
+```
+
+In `/etc/default/ebusd` den bisherigen Geräteparameter in `EBUSD_OPTS` durch `--device=/dev/ttyebus` ersetzen. Die übrigen Optionen beibehalten. Der Dienst braucht Zugriff auf das Gerät (Modus 0600). Das Paket installiert keinen ebusd-Dienst. Erst nach erfolgreichem Modulbau und gesicherter Konfiguration mit `sudo reboot` neu starten.
+
+### 4. Nach dem Neustart kontrollieren
+
+```sh
+dkms status -m ttyebus
+modinfo -n ttyebus
+ls -l /dev/ttyebus
+readlink -f /sys/bus/platform/devices/20201000.serial/driver
+systemctl is-active ebusd
+ebusctl info
+```
+
+Der Treiberpfad muss auf `/sys/bus/platform/drivers/ttyebus` enden. Bei laufendem ebusd auf `signal: acquired` und die geladenen Geräte achten. Falls das Gerät fehlt, die Kernelmeldungen und die Overlays prüfen. Für die Rückkehr zur vorherigen Schnittstelle zuerst die gesicherten Boot- und Diensteinstellungen wiederherstellen und neu starten. Das Entfernen des Pakets allein setzt die Bootkonfiguration nicht zurück.
+
 ## Lokaler Build
 
 Der Mac nutzt einen eigenen ARM64-Colima-Kontext. Für einen bereits eingerichteten Kontext genügen folgende Befehle im Checkout.
