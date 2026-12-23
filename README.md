@@ -10,6 +10,32 @@ Mit deaktiviertem Bluetooth, PL011 und dem Overlay dieses Forks gelang ein kontr
 
 Beim ersten separaten Empfangstest direkt nach dem Öffnen erschien einmal POLLERR. Nach erneutem Öffnen und Leeren des Eingangspuffers lief der Empfang. Die Ursache ist offen. Alle sechs getesteten Schreibvorgänge am Raumgerät und ihre Rückstellungen wurden quittiert und zurückgelesen. Ein Auftrag benötigte eine automatische Wiederholung. Keine allgemeine Aussage über die Fehlerfreiheit anderer Anlagen.
 
+## Schnellinstallation mit wget
+
+Für Raspberry Pi Zero W mit Raspberry Pi OS 13 (Trixie, armhf), v6-Kernel und einem eBUS-Adapter an GPIO14/15. Du kannst die [Installation auch vollständig von Hand durchführen](#installation-über-apt).
+
+**Vor der Aktivierung beachten:** Der PL011 wird für den eBUS benötigt. Die Umstellung deaktiviert das interne Bluetooth über `disable-bt`. Falls du Bluetooth brauchst, installiere nur das Paket. Prüfe vorab die serielle Konsole und die Pinbelegung. Sichere die Bootpartition und halte einen Rückweg über WLAN oder die SD-Karte bereit.
+
+Das folgende Beispiel lädt eine festgelegte Version des [Installers](install.py), prüft die SHA-256-Summe und startet ihn mit Python 3. Es benötigt `wget`, `ca-certificates`, `python3` und `sudo`.
+
+```sh
+(
+  set -eu
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  cd "$tmp"
+  wget -O install.py https://raw.githubusercontent.com/DanielKnoop/ttyebus/0f093651c2daf72c803811434bf3941b48d11ca8/install.py
+  echo '3c5d87d5d54d55a952e38d9ca78fe0eb866fcb2c390a46879fef3d5d4c6666fd  install.py' | sha256sum -c -
+  sudo python3 -I install.py
+)
+```
+
+1. **Paket installieren.** Nach Bestätigung prüft das Skript Schlüssel und Quelle, begrenzt die Paketpriorität für diesen Host auf `ttyebus-dkms` und installiert über den Kurznamen `ttyebus`. Ein vorhandenes manuelles Modul vorher wie unten beschrieben sichern. DKMS kann für mehrere Kernel einige Minuten benötigen.
+2. **Optional aktivieren.** Das Skript setzt ein vorhandenes ebusd mit eindeutigem `--device=` in `/etc/default/ebusd` voraus. Es prüft die UART-Konfiguration und nennt die betroffenen Dateien. Erst nach Bestätigung sichert es die Dateien unter `/root/ttyebus-…`, kopiert das Overlay, richtet `disable-bt` vor `ttyebus-zero-w` ein, stellt ebusd auf `/dev/ttyebus` und deaktiviert gegebenenfalls `hciuart.service`. Bei Konflikten wie einer seriellen Konsole die [manuelle Anleitung](#3-pl011-und-ebusd-einrichten) beachten.
+3. **Neustart bestätigen** oder später selbst ausführen. Anschließend [Modul und Gerätestatus prüfen](#4-nach-dem-neustart-kontrollieren). Für eine reine Bestandsprüfung nach der Installation die letzte Zeile im Block durch `sudo python3 -I install.py --check` ersetzen.
+
+Die Sicherungsverzeichnisse sind nur für root zugänglich. Eine Datei mit Endung `.neu` kennzeichnet einen zuvor fehlenden Eintrag. Beim Rückbau die gesicherten Dateien an ihre ursprünglichen Orte zurückkopieren und neu angelegte Einträge nach Prüfung entfernen. Einen zuvor aktiven Bluetooth-Dienst nach Rückkehr zur alten Bootkonfiguration wieder aktivieren.
+
 ## Installation über APT
 
 Für den **Raspberry Pi Zero W mit Raspberry Pi OS 13 (Trixie, armhf) und rpi-v6-Kernel** gibt es ein [signiertes Testrepository](https://danielknoop.github.io/ttyebus/). Der Kurzname `ttyebus` installiert ab Version `2.0~dev2` das Debian-Paket `ttyebus-dkms`. APT zieht DKMS und die v6-Kernelheader als Abhängigkeiten nach.
