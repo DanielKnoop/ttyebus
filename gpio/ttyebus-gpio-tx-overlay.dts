@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/dts-v1/;
+/plugin/;
+
+/* Zero W nach disable-bt. GPIO15 bleibt beim GPIO-Empfänger. */
+/ {
+	compatible = "raspberrypi,model-zero-w";
+	fragment@0 {
+		target = <&gpio>;
+		__overlay__ {
+			ebus_idle: ebus-idle {
+				brcm,pins = <14>;
+				brcm,function = <0>;
+				brcm,pull = <2>;
+			};
+			ebus_tx: ebus-tx {
+				brcm,pins = <14>;
+				brcm,function = <4>;
+				brcm,pull = <0>;
+			};
+		};
+	};
+	fragment@1 {
+		target = <&uart0>;
+		__overlay__ {
+			compatible = "ebus,ttyebus-gpio-tx";
+			pinctrl-names = "default", "tx";
+			pinctrl-0 = <&ebus_idle>;
+			pinctrl-1 = <&ebus_tx>;
+			status = "okay";
+		};
+	};
+};

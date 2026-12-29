@@ -1,5 +1,7 @@
 # ttyebus 2.0-dev für den Raspberry Pi Zero W
 
+> **Entwicklungszweig.** Der neue Telegrammtreiber liegt unter [gpio/](gpio/README.md). Der übrige Inhalt entspricht `master`.
+
 Entwicklungszweig von [eBUS/ttyebus 1.8](https://github.com/eBUS/ttyebus/tree/3212dcf9c1fe100fef90047e9e13aaecfddf64e2) für ebusd 26.1 im direkten seriellen Betrieb. Der ursprüngliche Quellstand von Galileo53 bleibt in Git erhalten. Lizenz GPL-3.0-or-later.
 
 **Experimenteller Treiber für den Zero W, Stand 23.12.2026.** Auf einer einzelnen Anlage mit Raspberry Pi OS und Kernel 6.18.65+rpt-rpi-v6 getestet. Noch kein Nachweis für Dauerbetrieb, weitere Boards oder Kernel. Der Build ändert keine Bootdateien. Die alten Installationsziele sind entfernt.
