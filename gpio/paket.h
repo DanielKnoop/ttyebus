@@ -55,10 +55,58 @@ struct tg_paket {
 #define TG_PAKET_SIZE 120
 
 /* Der Transport kennt keine CSV-Schreibrichtung. Ohne neue Prüfung gehen
- * ausschließlich die ganzen Lese- und Scanbefehle des Anlagenprofils
+ * außer den Einstellungen in tg_schreiben ausschließlich die ganzen Lese- und
+ * Scanbefehle des Anlagenprofils
  * 4.6.1-rc.1 hinaus. Erstes Byte ist die Länge, Rest mit Nullen gefüllt.
  * Bei geschützten Aufträgen ist zeit_us das vom Guard bearbeitete SYN und
  * antwort_us seine monotone Prüfzeit. Im ENDE bleibt die ABI unverändert. */
+/* Einstellungen am Raumgerät 35, Dienst 5023: Prüfbyte, Register, Wert.
+ * Genau die 98 Schreibdefinitionen des Profils mit dem Absender, den HA
+ * verwendet: ff für Einstellungen und Uhr, 31 für Zeitprogramme. Grenzen in
+ * Rohwerten. Die engeren, abhängigen Grenzen prüft HA. */
+static inline bool tg_schreiben(const struct tg_paket *p)
+{
+    static const struct { uint16_t reg, von, bis; } werte[] = {
+        {0x0500,160,350}, /* RoomNormalTemp */
+        {0x0800,100,215}, /* RoomSetbackTemp */
+        {0x0e01,25,400},  /* GradientCurve */
+        {0x140a,40,160},  /* RoomFrostProtectionTemp */
+        {0x1601,80,300},  /* SummerWinterChangeOverTemp */
+        {0x2101,1,7}, {0x2201,1,31}, {0x2301,1,12}, /* Wochentag, Tag, Monat */
+        {0x2401,0,99}, {0x2501,0,23}, {0x2601,0,59}, /* Jahr, Stunde, Minute */
+        {0x2800,80,820},  /* SupplyMaxTemp */
+        {0x2b01,80,820},  /* SupplyMinTemp */
+        {0x3201,0,1},     /* ReducedOperation */
+    };
+    const uint8_t *d = p->daten;
+    unsigned crc, reg, wert, i, j;
+
+    if (p->art != TG_AUFTRAG || p->n != 10 || d[1] != 0x35 ||
+        d[2] != 0x50 || d[3] != 0x23 || d[4] != 5)
+        return false;
+    crc = d[6];
+    for (i = 7; i < 10; ++i) {
+        for (j = 0; j < 8; ++j)
+            crc = ((crc << 1) ^ (crc & 128 ? 0x5c : 0)) & 255;
+        crc ^= d[i];
+    }
+    if (crc != d[5])
+        return false;
+    reg = (unsigned)d[6] << 8 | d[7];
+    wert = (unsigned)d[9] << 8 | d[8];
+    /* HCProgram1 bis 3 und DHWProgram: Tag 1 bis 7, Fenster 0 bis 2, Ende
+     * und Beginn in Viertelstunden, Bit 7 schaltet das Fenster ab. */
+    if (d[0] == 0x31)
+        return d[7] >= 0x14 && d[7] <= 0x17 && d[6] >= 0x10 && d[6] <= 0x72 &&
+               (d[6] & 15) <= 2 && (d[8] & 127) <= 96 && (d[9] & 127) <= 96;
+    if (d[0] != 0xff)
+        return false;
+    for (i = 0; i < sizeof werte / sizeof *werte; ++i)
+        if (werte[i].reg == reg)
+            return wert >= werte[i].von && wert <= werte[i].bis;
+    return false;
+}
+
 static inline bool tg_geschuetzt(const struct tg_paket *p)
 {
     /* LESELISTE ANFANG, erzeugt durch vergleich/leseliste.py */
@@ -271,7 +319,7 @@ static inline bool tg_geschuetzt(const struct tg_paket *p)
     uint8_t ziel[sizeof *liste] = {0};
     unsigned von = 0, bis = sizeof liste / sizeof *liste;
 
-    if (p->art != TG_AUFTRAG)
+    if (p->art != TG_AUFTRAG || tg_schreiben(p))
         return false;
     if (p->n >= sizeof ziel)
         return true;

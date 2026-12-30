@@ -4,17 +4,23 @@ Entwicklungsstand. Statt einzelner Bytes nimmt der Treiber ganze eBUS-Aufträge
 an und führt Arbitrierung, Echoprüfung, Quittung und Abschluss-SYN im Kernel
 aus. GPIO15 empfängt über Flanken-Interrupts, der PL011 sendet auf GPIO14.
 
-**Nur Lesen.** Der Treiber nimmt ausschließlich die Lese- und Scanbefehle aus
-der Liste in `paket.h` an, alles andere lehnt er mit `EACCES` ab. Die Liste
-passt zu einer bestimmten Weishaupt-Anlage (WTC SW0306, WCM-FB SW9634, WRSol
-SW2422) mit ebusd-Adresse 31. Für andere Anlagen ist sie anzupassen, in
-derselben Fassung auch in ebusd.
+Der Treiber nimmt ausschließlich die Lese- und Scanbefehle aus der Liste in
+`paket.h` an und dazu die Einstellungen am Raumgerät aus `tg_schreiben`. Alles
+andere lehnt er mit `EACCES` ab. Beides passt zu einer bestimmten
+Weishaupt-Anlage (WTC SW0306, WCM-FB SW9634, WRSol SW2422) mit
+ebusd-Adresse 31. Für andere Anlagen ist es anzupassen, in derselben Fassung
+auch in ebusd.
+
+Schreiben geht nur an Adresse 35 mit Dienst 5023, richtigem Prüfbyte und
+zulässigem Wert: Einstellungen und Uhr mit Absender `ff`, Zeitprogramme mit
+`31`. Am Gerät bestätigt ist mit diesem Treiber bisher nur die
+Normaltemperatur (Register 0500). Die übrigen Register stammen aus den
+geladenen ebusd-Definitionen. An die WTC schreibt der Treiber nie.
 
 ## Stand
 
 - Erprobt nur auf einem Raspberry Pi Zero W mit Kernel 6.18.65+rpt-rpi-v6,
-  dieser Stand
-  läuft dort seit dem 29.12.2026. Der Maschinencode dieses Zweigs ist
+  dieser Stand läuft dort seit dem 30.12.2026. Der Maschinencode dieses Zweigs ist
   mit dem dort laufenden Modul identisch.
 - `irq_max_us=2 tx_max_us=55` gelten für diesen Aufbau und Kernel. Andere
   Werte lehnt das Modul zum Senden ab.
