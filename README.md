@@ -38,7 +38,7 @@ Die Sicherungsverzeichnisse sind nur für root zugänglich. Eine Datei mit Endun
 
 ## Installation über APT
 
-Für den **Raspberry Pi Zero W mit Raspberry Pi OS 13 (Trixie, armhf) und rpi-v6-Kernel** gibt es ein [signiertes Testrepository](https://danielknoop.github.io/ttyebus/). Der Kurzname `ttyebus` installiert ab Version `2.0~dev2` das Debian-Paket `ttyebus-dkms`. APT zieht DKMS und die v6-Kernelheader als Abhängigkeiten nach.
+Für den **Raspberry Pi Zero W mit Raspberry Pi OS 13 (Trixie, armhf) und rpi-v6-Kernel** liegt das Paket in der gemeinsamen signierten [Paketquelle](https://danielknoop.github.io/apt/) ([Projekt](https://github.com/DanielKnoop/apt)). Der Kurzname `ttyebus` installiert ab Version `2.0~dev2` das Debian-Paket `ttyebus-dkms`. APT zieht DKMS und die v6-Kernelheader als Abhängigkeiten nach.
 
 **Bluetooth wird bei der Aktivierung abgeschaltet.** Der Zero W benötigt `dtoverlay=disable-bt`, damit der PL011 für den eBUS-Adapter an GPIO14/15 frei wird. Wer das interne Bluetooth benötigt, sollte diese Konfiguration nicht aktivieren.
 
@@ -48,7 +48,13 @@ Vor der Installation mit `modinfo -n ttyebus` prüfen, ob schon ein Modul vorhan
 
 Der folgende Block benötigt `curl` und `ca-certificates`. Er prüft Schlüssel und Quelldatei vor der Installation. Die Quelle verwendet `Signed-By` mit einem eigenen Schlüsselbund. Bei einer abweichenden Prüfsumme abbrechen und die Änderung prüfen.
 
-Fingerabdruck des Schlüssels: `DD03 B214 9DF5 DE5E 7336 5ADE 4637 F2DB BD3D 863B`
+Fingerabdruck des Schlüssels: `C30A 944C A20F 3B39 547E C0C3 DB7B 5C74 7941 B454`
+
+Die frühere Paketquelle unter `danielknoop.github.io/ttyebus` ist abgelöst und bekommt keine neuen Pakete. Falls sie eingerichtet ist, zuerst entfernen. Installierte Pakete bleiben erhalten.
+
+```sh
+sudo rm /etc/apt/sources.list.d/ttyebus.sources /etc/apt/keyrings/ttyebus.gpg
+```
 
 ```sh
 (
@@ -56,16 +62,16 @@ Fingerabdruck des Schlüssels: `DD03 B214 9DF5 DE5E 7336 5ADE 4637 F2DB BD3D 863
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   cd "$tmp"
-  base=https://danielknoop.github.io/ttyebus
-  curl -fsSL "$base/ttyebus.gpg" -o ttyebus.gpg
-  curl -fsSL "$base/ttyebus.sources" -o ttyebus.sources
+  base=https://danielknoop.github.io/apt
+  curl -fsSL "$base/danielknoop.gpg" -o danielknoop.gpg
+  curl -fsSL "$base/danielknoop.sources" -o danielknoop.sources
   sha256sum -c - <<'SUMS'
-cb035d229c9d7208241af03fdbef02adb501375928140c9c1719881bc2d7b7d4  ttyebus.gpg
-d67e5fc5edddfa7fa01083bd69de4ecd9ddac8d4b831d3185317e185c1c6e0d2  ttyebus.sources
+19a2c721522dfd4e841f5c62411c0b5df42459050d5487d06eb8cefb975bc9ea  danielknoop.gpg
+eb16c2a034320bb639728b51e67f4762d82558c5107183514794e5800ddab27c  danielknoop.sources
 SUMS
   sudo install -d -m 0755 /etc/apt/keyrings
-  sudo install -m 0644 ttyebus.gpg /etc/apt/keyrings/ttyebus.gpg
-  sudo install -m 0644 ttyebus.sources /etc/apt/sources.list.d/ttyebus.sources
+  sudo install -m 0644 danielknoop.gpg /etc/apt/keyrings/danielknoop.gpg
+  sudo install -m 0644 danielknoop.sources /etc/apt/sources.list.d/danielknoop.sources
 )
 ```
 

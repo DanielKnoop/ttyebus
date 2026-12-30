@@ -11,9 +11,10 @@ import subprocess
 import tempfile
 import urllib.request
 
-BASE = "https://danielknoop.github.io/ttyebus/"
-KEY = Path("/etc/apt/keyrings/ttyebus.gpg")
-SOURCE = Path("/etc/apt/sources.list.d/ttyebus.sources")
+BASE = "https://danielknoop.github.io/apt/"
+KEY = Path("/etc/apt/keyrings/danielknoop.gpg")
+SOURCE = Path("/etc/apt/sources.list.d/danielknoop.sources")
+OLD_SOURCE = Path("/etc/apt/sources.list.d/ttyebus.sources")
 CONFIG = Path("/boot/firmware/config.txt")
 CMDLINE = CONFIG.with_name("cmdline.txt")
 OVERLAY = CONFIG.parent / "overlays/ttyebus-zero-w.dtbo"
@@ -21,8 +22,8 @@ DTBO = Path("/usr/share/ttyebus-dkms/ttyebus-zero-w.dtbo")
 DEFAULT = Path("/etc/default/ebusd")
 MODEL = Path("/proc/device-tree/model")
 FILES = {
-    KEY: "cb035d229c9d7208241af03fdbef02adb501375928140c9c1719881bc2d7b7d4",
-    SOURCE: "d67e5fc5edddfa7fa01083bd69de4ecd9ddac8d4b831d3185317e185c1c6e0d2",
+    KEY: "19a2c721522dfd4e841f5c62411c0b5df42459050d5487d06eb8cefb975bc9ea",
+    SOURCE: "eb16c2a034320bb639728b51e67f4762d82558c5107183514794e5800ddab27c",
 }
 
 
@@ -148,6 +149,8 @@ def main():
             or "/updates/dkms/" in module.stdout,
             "Manuelles Modul vorhanden. Bitte zuerst die README beachten.")
     if not args.check:
+        require(not OLD_SOURCE.exists(),
+                f"Alte Paketquelle {OLD_SOURCE} zuerst entfernen, siehe README.")
         require(confirm("Signierte Testquelle einrichten und ttyebus installieren?"), "Abbruch.")
         install()
     require("/updates/dkms/" in output("modinfo", "-n", "ttyebus"),
