@@ -423,8 +423,14 @@ static enum hrtimer_restart labor_frist(struct hrtimer *timer)
 				}
 			}
 			/* Ein IRQ hat die Frist ggf. bereits weitergeschoben. */
+#ifdef CONFIG_SMP
+			/* Auf einem anderen Kern kann er den Timer dabei schon
+			 * neu eingereiht haben. Dann ist set_expires unzulässig. */
+			hrtimer_start(timer, labor_zeit(l), HRTIMER_MODE_ABS);
+#else
 			hrtimer_set_expires(timer, labor_zeit(l));
 			ret = HRTIMER_RESTART;
+#endif
 		} else {
 			labor_fertig(l);
 			wecken = true;

@@ -181,4 +181,4 @@ module_init(tg_init);
 module_exit(tg_exit);
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("ttyebus GPIO15 Telegrammmodus mit PL011 TX");
-MODULE_VERSION("0.4-gpio-tg");
+MODULE_VERSION("0.5-gpio-tg");

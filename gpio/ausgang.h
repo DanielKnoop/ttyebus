@@ -38,7 +38,7 @@ static int tx_probe(struct platform_device *pdev)
 	unsigned long flags;
 	int rc;
 
-	if (!of_machine_is_compatible("raspberrypi,model-zero-w") ||
+	if (!of_machine_is_compatible(GPIO_MODELL) ||
 	    !of_device_is_compatible(dev->of_node, "ebus,ttyebus-gpio-tx") ||
 	    of_get_available_child_count(dev->of_node))
 		return -ENODEV;

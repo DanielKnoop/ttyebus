@@ -10,9 +10,9 @@ Homepage: https://github.com/DanielKnoop/ttyebus
 Package: ttyebus-gpio-dkms
 Architecture: all
 Depends: ${misc:Depends}, dkms (>= 3.0.11)
-Recommends: linux-headers-rpi-v6
+Recommends: linux-headers-rpi-v6 | linux-headers-rpi-v7
 Suggests: ttyebus-dkms, ebusd-weishaupt
-Description: GPIO-Telegrammtreiber für ebusd am Raspberry Pi Zero W
+Description: GPIO-Telegrammtreiber für ebusd am Raspberry Pi Zero W und Zero 2 W
  DKMS-Quellen des Treibers, der ganze eBUS-Aufträge im Kernel ausführt.
- Wird nur für den Kernel gebaut, auf dem die Zeitgrenzen gemessen sind.
+ Wird nur für die Kernel gebaut, auf denen die Zeitgrenzen gemessen sind.
  Lädt nichts und ändert weder Bootkonfiguration noch den Dienst von ebusd.

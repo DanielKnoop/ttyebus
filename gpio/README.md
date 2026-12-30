@@ -1,4 +1,4 @@
-# GPIO-Telegrammtreiber für den Raspberry Pi Zero W
+# GPIO-Telegrammtreiber für den Raspberry Pi Zero W und Zero 2 W
 
 Entwicklungsstand. Statt einzelner Bytes nimmt der Treiber ganze eBUS-Aufträge
 an und führt Arbitrierung, Echoprüfung, Quittung und Abschluss-SYN im Kernel
@@ -19,15 +19,38 @@ geladenen ebusd-Definitionen. An die WTC schreibt der Treiber nie.
 
 ## Stand
 
-- Erprobt nur auf einem Raspberry Pi Zero W mit Kernel 6.18.65+rpt-rpi-v6,
-  dort läuft seit dem 30.12.2026 der Stand 0.3. 0.4 behebt zusätzlich einen
-  Kernelabsturz, wenn das Gerät ohne Sendefreigabe zum Lesen geöffnet wird.
-  Diese Korrektur ist nur in einer VM geprüft.
+- **Zero 2 W:** 0.5 läuft seit dem 30.12.2026 an einer Anlage mit dem
+  32-Bit-Kernel 6.18.65+rpt-rpi-v7. Lesen und Schreiben der Normaltemperatur
+  sind bestätigt, ein Langzeitnachweis fehlt.
+- **Zero W:** Mit Kernel 6.18.65+rpt-rpi-v6 lief der Stand 0.3 knapp 13 Stunden.
+  0.4 (Kernelabsturz beim lesenden Öffnen ohne Sendefreigabe) und 0.5 sind
+  dort nur gebaut und nicht am Gerät erprobt.
+- Der Treiber gleicht bei jedem SYN die normale Uhr mit
+  `CLOCK_MONOTONIC_RAW` ab. Ohne das fand er nach einem Neustart 29 Sekunden
+  lang keinen Sendezeitpunkt, weil der Zeitdienst die Uhr schnell nachzog.
+  Geprüft bis 4000 ppm Abweichung, bei 5000 ppm brachen Aufträge ab.
 - `irq_max_us=2 tx_max_us=55` gelten für diesen Aufbau und Kernel. Andere
   Werte lehnt das Modul zum Senden ab.
 - Benötigt den ebusd-Zweig
   [dev/ttyebus-gpio-telegramm](https://github.com/DanielKnoop/ebusd/tree/dev/ttyebus-gpio-telegramm).
   Ein normales ebusd kann das Gerät nicht verwenden.
+
+## Zero 2 W
+
+Raspberry Pi OS Lite mit 32 Bit. In `/boot/firmware/config.txt`:
+
+```ini
+arm_64bit=0
+enable_uart=1
+core_freq=250
+dtoverlay=disable-bt
+dtoverlay=ttyebus-gpio-tx
+gpio=14=ip,pu
+```
+
+Das Overlay muss dort beim Start geladen werden, `dtoverlay` im laufenden
+Betrieb reicht nicht. Bis zum Laden des Moduls bleibt GPIO14 ein Eingang. Zum
+Laden genügt dann `insmod` beziehungsweise `modprobe` mit denselben Parametern.
 
 ## Bauen und laden
 
@@ -36,7 +59,7 @@ make KDIR=/pfad/zu/den/kernel-headern
 ```
 
 Bluetooth muss wie beim normalen Treiber abgeschaltet sein. ebusd stoppen,
-dann statt `ttyebus` laden:
+dann am Zero W statt `ttyebus` laden:
 
 ```sh
 rmmod ttyebus
@@ -49,5 +72,5 @@ Reihenfolge mit `rmmod ttyebus_gpio_direkt`, `dtoverlay -r ttyebus-gpio-tx`
 und `modprobe ttyebus`.
 
 Zähler stehen unter `/sys/module/ttyebus_gpio_direkt/parameters/` in `timing`
-und `gaps`. Bei drei Echos in Folge außerhalb des Zeitfensters sendet der
+und `gaps`, die Abweichung der Uhr als `clock_ppm`. Bei drei Echos in Folge außerhalb des Zeitfensters sendet der
 Treiber bis zum Neuladen nicht mehr (`blocked=1`).

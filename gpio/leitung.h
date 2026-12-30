@@ -8,6 +8,14 @@
 #include <linux/of.h>
 #include "empfang.h"
 
+/* Der v6-Kernel des Zero W kennt nur einen Kern. Der v7-Bau gilt allein
+ * für den Zero 2 W. Andere Modelle sind nicht vorgesehen. */
+#ifdef CONFIG_SMP
+#define GPIO_MODELL "raspberrypi,model-zero-2-w"
+#else
+#define GPIO_MODELL "raspberrypi,model-zero-w"
+#endif
+
 static struct gpio_desc *rx_pin;
 static int irq;
 static struct hrtimer timer;
@@ -40,7 +48,7 @@ static int leitung_start(void)
 	struct gpio_device *chip;
 	int rc;
 
-	if (!of_machine_is_compatible("raspberrypi,model-zero-w"))
+	if (!of_machine_is_compatible(GPIO_MODELL))
 		return -ENODEV;
 	chip = gpio_device_find_by_label("pinctrl-bcm2835");
 	if (!chip)

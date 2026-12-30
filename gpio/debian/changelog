@@ -1,3 +1,10 @@
+ttyebus-gpio (0.5) trixie; urgency=medium
+
+  * Raspberry Pi Zero 2 W mit Kernel 6.18.65+rpt-rpi-v7 unterstützen.
+  * Sendezeitpunkt von der Uhrkorrektur des Zeitservers unabhängig machen.
+
+ -- DanielKnoop <25453384+DanielKnoop@users.noreply.github.com>  Wed, 30 Dec 2026 22:20:00 +0100
+
 ttyebus-gpio (0.4) trixie; urgency=medium
 
   * Kernelabsturz beim lesenden Öffnen ohne Sendefreigabe oder ohne Overlay

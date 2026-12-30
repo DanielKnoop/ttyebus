@@ -56,9 +56,14 @@ static void gpio_syn(struct labor *l, u64 start_ns)
 	u64 start = gpio_us(start_ns);
 	u64 sieben = 2916667, toleranz = LABOR_TV_MAX * 1000;
 
+	takt_messen();
 	if (!l->kern.aktiv || l->kern.phase != TG_WARTE_SYN || mess.gesperrt)
 		return;
-	mess.suche = start + 44840;
+	if (takt.wild) {
+		takt.aus++;
+		return;
+	}
+	mess.suche = start + 44840 + takt_mehr(44840);
 	if (!mess.zugeordnet || mess.zugeordnet != start)
 		return;
 	mess.zugeordnet = 0;
@@ -69,7 +74,7 @@ static void gpio_syn(struct labor *l, u64 start_ns)
 	/* Letzte HIGH-Probe bis erste LOW-Probe höchstens 2 µs,
 	 * dazu je eine µs für Abrundung beider Zeitmessungen. */
 	mess.passend++;
-	labor_syn_start(l, mess.high, irq_max_us + 1, tx_max_us + 1);
+	labor_syn_start(l, mess.high + takt_mehr(4303), irq_max_us + 1, tx_max_us + 1);
 }
 
 /* Unter dem Portlock. IRQ-Zeit ist keine physische SYN-Startreferenz.

@@ -2,9 +2,9 @@
 /dts-v1/;
 /plugin/;
 
-/* Zero W nach disable-bt. GPIO15 bleibt beim GPIO-Empfänger. */
+/* Zero W und Zero 2 W nach disable-bt. GPIO15 bleibt beim GPIO-Empfänger. */
 / {
-	compatible = "raspberrypi,model-zero-w";
+	compatible = "raspberrypi,model-zero-w", "raspberrypi,model-zero-2-w";
 	fragment@0 {
 		target = <&gpio>;
 		__overlay__ {
