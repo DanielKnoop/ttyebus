@@ -24,8 +24,8 @@ Das folgende Beispiel lädt eine festgelegte Version des [Installers](install.py
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   cd "$tmp"
-  wget -O install.py https://raw.githubusercontent.com/DanielKnoop/ttyebus/0f093651c2daf72c803811434bf3941b48d11ca8/install.py
-  echo '3c5d87d5d54d55a952e38d9ca78fe0eb866fcb2c390a46879fef3d5d4c6666fd  install.py' | sha256sum -c -
+  wget -O install.py https://raw.githubusercontent.com/DanielKnoop/ttyebus/70c7a203547debbf60e5c331921ba11b1aba2ec4/install.py
+  echo '858edbf17353d0cb2347d3c6843ad2eb9ab650275a12a0c2019fb4e603d3fd94  install.py' | sha256sum -c -
   sudo python3 -I install.py
 )
 ```
