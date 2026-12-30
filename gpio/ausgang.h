@@ -17,7 +17,11 @@ static void __iomem *tx_base;
 static u64 eb_mono_us(void) { return div_u64(ktime_get_ns(), NSEC_PER_USEC); }
 #include <linux/of_address.h>
 static void __iomem *gplev;
-static int tx_pegel(void) { return !!(readl(gplev) & BIT(15)); }
+static int tx_pegel(void)
+{
+	/* Ohne Sendefreigabe wird kein Register eingebunden. Lesen geht trotzdem. */
+	return gplev ? !!(readl(gplev) & BIT(15)) : gpiod_get_raw_value(rx_pin);
+}
 static unsigned int tx_status(void) { return readl(tx_base + UART01x_FR); }
 static void tx_daten(u8 b) { writel(b, tx_base + UART01x_DR); }
 
