@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --with dkms
+
+override_dh_auto_build:
+	$(MAKE) ttyebus-gpio-tx.dtbo
+
+override_dh_auto_clean:
+	rm -f ttyebus-gpio-tx.dtbo
+
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -Dm644 -t debian/ttyebus-gpio-dkms/usr/src/ttyebus-gpio-$(shell dpkg-parsechangelog -SVersion) Makefile *.c *.h
+	install -Dm644 -t debian/ttyebus-gpio-dkms/usr/share/ttyebus-gpio-dkms ttyebus-gpio-tx.dtbo ttyebus-gpio-tx-overlay.dts

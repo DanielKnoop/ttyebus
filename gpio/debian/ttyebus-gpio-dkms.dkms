@@ -1,0 +1,10 @@
+PACKAGE_NAME="ttyebus-gpio"
+PACKAGE_VERSION="#MODULE_VERSION#"
+BUILT_MODULE_NAME[0]="ttyebus_gpio_direkt"
+DEST_MODULE_LOCATION[0]="/updates/dkms"
+AUTOINSTALL="yes"
+# irq_max_us und tx_max_us sind nur auf diesem Kernel gemessen. Vor einer
+# Erweiterung dort neu messen.
+BUILD_EXCLUSIVE_KERNEL="^6\.18\.65\+rpt-rpi-v6$"
+MAKE[0]="make -C /lib/modules/${kernelver}/build M=${dkms_tree}/${PACKAGE_NAME}/${PACKAGE_VERSION}/build modules"
+CLEAN="true"
