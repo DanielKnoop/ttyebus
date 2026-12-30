@@ -20,8 +20,9 @@ geladenen ebusd-Definitionen. An die WTC schreibt der Treiber nie.
 ## Stand
 
 - Erprobt nur auf einem Raspberry Pi Zero W mit Kernel 6.18.65+rpt-rpi-v6,
-  dieser Stand läuft dort seit dem 30.12.2026. Der Maschinencode dieses Zweigs ist
-  mit dem dort laufenden Modul identisch.
+  dort läuft seit dem 30.12.2026 der Stand 0.3. 0.4 behebt zusätzlich einen
+  Kernelabsturz, wenn das Gerät ohne Sendefreigabe zum Lesen geöffnet wird.
+  Diese Korrektur ist nur in einer VM geprüft.
 - `irq_max_us=2 tx_max_us=55` gelten für diesen Aufbau und Kernel. Andere
   Werte lehnt das Modul zum Senden ab.
 - Benötigt den ebusd-Zweig
