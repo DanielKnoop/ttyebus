@@ -17,11 +17,30 @@ zulässigem Wert: Einstellungen und Uhr mit Absender `ff`, Zeitprogramme mit
 Normaltemperatur (Register 0500). Die übrigen Register stammen aus den
 geladenen ebusd-Definitionen. An die WTC schreibt der Treiber nie.
 
+## Adapter und Enhanced-Modus
+
+Wie `ttyebus` ist der Treiber für [Adapter ohne Mikrocontroller](../README.md#passender-ebus-adapter)
+gedacht und an einem v2.x erprobt. Für einen v3.x im Enhanced-Modus ist er nicht geeignet.
+
+Das [Enhanced-Protokoll](https://github.com/john30/ebusd/blob/master/docs/enhanced_proto.md)
+und dieser Treiber lösen ähnliche Aufgaben, aber in unterschiedlichem Umfang:
+
+| Aufgabe | `ttyebus` | Enhanced-Modus | GPIO-Telegrammtreiber |
+|---|---|---|---|
+| Sendestart (Arbitrierung) | ebusd | Adapter | Treiber |
+| Weitere Bytes senden | ebusd | ebusd, einzeln | Treiber |
+| Quittung und Abschluss-SYN | ebusd | ebusd | Treiber |
+| Normales ebusd | ja | ja | nein |
+
+Weil der Auftrag vollständig vorliegt, prüft der Treiber ihn gegen die erlaubten
+Befehle, bevor das erste Byte auf den Bus geht.
+
 ## Stand
 
 - **Zero 2 W:** 0.5 läuft seit dem 30.12.2026 an einer Anlage mit dem
   32-Bit-Kernel 6.18.65+rpt-rpi-v7. Lesen und Schreiben der Normaltemperatur
-  sind bestätigt, ein Langzeitnachweis fehlt.
+  sind bestätigt. In der ersten Nacht (rund 9,5 Stunden) gab es 2149
+  Sendestarts, keinen davon verspätet. Ein Langzeitnachweis fehlt.
 - **Zero W:** Mit Kernel 6.18.65+rpt-rpi-v6 lief der Stand 0.3 knapp 13 Stunden.
   0.4 (Kernelabsturz beim lesenden Öffnen ohne Sendefreigabe) und 0.5 sind
   dort nur gebaut und nicht am Gerät erprobt.
