@@ -6,6 +6,22 @@ Entwicklungszweig von [eBUS/ttyebus 1.8](https://github.com/eBUS/ttyebus/tree/32
 
 **Experimenteller Treiber für den Zero W, Stand 23.12.2026.** Auf einer einzelnen Anlage mit Raspberry Pi OS und Kernel 6.18.65+rpt-rpi-v6 getestet. Noch kein Nachweis für Dauerbetrieb, weitere Boards oder Kernel. Der Build ändert keine Bootdateien. Die alten Installationsziele sind entfernt.
 
+## Passender eBUS-Adapter
+
+**Dieser Treiber ist für Adapter ohne eigenen Mikrocontroller gedacht**, die nur die Signale zwischen eBUS und UART umsetzen, etwa den [eBUS-Adapter v2.x](https://adapter.ebusd.eu/). Das Timing auf dem Bus muss dann der Raspberry Pi liefern. Getestet ist ein älterer v2.x mit bedrahteten Bauteilen, direkt auf den Pi gesteckt.
+
+| | Adapter v2.x | Adapter v3.x |
+|---|---|---|
+| Mikrocontroller (PIC) | nein | ja |
+| Woran erkennbar | am getesteten Adapter drei LEDs (grün, rot, gelb), keine USB-Buchse | v3.1 mit vier LEDs (zusätzlich blau) und USB-Buchse |
+| Sendestart auf dem Bus | Raspberry Pi | Adapter, im Enhanced-Modus |
+| Schnittstelle in ebusd | `--device=/dev/ttyebus` | `-d ens:/dev/ttyAMA0 --latency=50` |
+| ttyebus | geeignet | nicht verwenden |
+
+Für den v3.1 gilt die [Anleitung des Herstellers](https://adapter.ebusd.eu/v31/raspberrypi.html). Sie verlangt, ttyebus vollständig zu entfernen, weil der Treiber das Enhanced-Protokoll nicht beherrscht. Umgekehrt funktionieren `ens:` und `enh:` an einem v2.x nicht, weil dort der Mikrocontroller fehlt.
+
+Die serielle Anmeldekonsole muss bei beiden Adaptern abgeschaltet sein. Sonst sendet sie unkontrolliert auf den eBUS.
+
 ## Hardwaretest
 
 Mit deaktiviertem Bluetooth, PL011 und dem Overlay dieses Forks gelang ein kontrollierter Start. ebusd lud die drei Gerätekonfigurationen. Im sechsminütigen Messfenster waren alle 60 regulären Abfragen erfolgreich. Die verkürzte Gegenprobe mit demselben PL011 und dem Standardtreiber hatte 13 Timeouts bei 17 WTC-Abfragen. Nur die WTC-Konfiguration war in dieser Gegenprobe geladen. Die minimale Symbol-Latenz von ebusd betrug 4 ms mit ttyebus und 17 ms mit dem Standardtreiber.
